@@ -1,0 +1,42 @@
+# What takes too long for every change, or can turn up without one.
+name: Weekly
+
+on:
+  schedule:
+    - cron: "17 3 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly
+  cancel-in-progress: true
+
+jobs:
+  # Newly known vulnerabilities too, and with the restic that people get.
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+    with:
+      real: true
+
+  races:
+    name: Look for data races
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/prepare
+        with:
+          for: races
+      - name: Test
+        shell: pwsh
+        run: |
+          # The tests run without the rights of an administrator, to whom all this belongs here.
+          icacls . /grant "${env:USERNAME}:(OI)(CI)F" /Q
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          go run ./build/tests -at 4 -race ./internal/... ./cmd/...
+          exit $LASTEXITCODE

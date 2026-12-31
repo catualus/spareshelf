@@ -1,0 +1,59 @@
+name: Something goes wrong
+description: A backup, a restore or anything else that doesn't do what it should
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Everybody can read this. Leave out passwords, recovery sheets, invitations and addresses.
+        For a security hole, please use "Report a vulnerability" under Security instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: If Spareshelf showed a message, copy it word for word.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of Spareshelf
+      description: It is at the foot of Settings.
+    validations:
+      required: true
+  - type: dropdown
+    id: windows
+    attributes:
+      label: Windows
+      options:
+        - Windows 11
+        - Windows 10
+    validations:
+      required: true
+  - type: dropdown
+    id: storage
+    attributes:
+      label: Kind of storage
+      options:
+        - Drive or folder
+        - NAS or shared folder
+        - Hetzner Storage Box
+        - Server (SFTP)
+        - S3 storage
+        - It has nothing to do with storage
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: From the log
+      description: >-
+        If you can, the lines from that time. The log is under Activity, View log. It names your
+        folders, your storage, your Windows account and files, so read through it first.
+      render: text
+  - type: checkboxes
+    id: read
+    attributes:
+      label: Before you send it
+      options:
+        - label: There is no password, recovery sheet or invitation in here.
+          required: true

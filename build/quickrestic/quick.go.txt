@@ -1,0 +1,15 @@
+package repository
+
+import (
+	"time"
+
+	"github.com/restic/restic/internal/backend/layout"
+	"github.com/restic/restic/internal/repository/crypto"
+)
+
+// All of this is what restic's own tests do.
+func init() {
+	params = &crypto.Params{N: 128, R: 1, P: 1} // as in TestUseLowSecurityKDFParameters
+	waitBeforeLockCheck = 10 * time.Millisecond // and not 200, as in TestSetLockTimeout
+	layout.TestDisablePackSubdirs(nil)          // new storage gets its 256 folders as they are needed
+}

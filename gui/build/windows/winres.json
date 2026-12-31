@@ -1,0 +1,35 @@
+{
+  "RT_GROUP_ICON": {
+    "APP": {
+      "0000": "icon.ico"
+    }
+  },
+  "RT_MANIFEST": {
+    "#1": {
+      "0409": "wails.exe.manifest"
+    }
+  },
+  "RT_VERSION": {
+    "#1": {
+      "0000": {
+        "fixed": {
+          "file_version": "0.8.0.0",
+          "product_version": "0.8.0.0"
+        },
+        "info": {
+          "0409": {
+            "CompanyName": "Catualus",
+            "FileDescription": "Spareshelf — automatic encrypted file backup",
+            "FileVersion": "0.8.0",
+            "InternalName": "Spareshelf",
+            "LegalCopyright": "© 2026 Catualus",
+            "OriginalFilename": "Spareshelf.exe",
+            "ProductName": "Spareshelf",
+            "ProductVersion": "0.8.0",
+            "Comments": "Keeps folders backed up automatically to encrypted storage of your own."
+          }
+        }
+      }
+    }
+  }
+}

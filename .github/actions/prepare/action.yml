@@ -1,0 +1,66 @@
+name: Prepare
+description: Go, Node and what else INSTALL.md lists under Prerequisites, on a Windows runner
+inputs:
+  for:
+    description: The name of the job, since each keeps a cache of its own
+    required: true
+  node:
+    description: Whether the pages are built too
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        go-version-file: go.mod
+        cache: false # below, for each job by itself
+
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~\AppData\Local\go-build
+          ~\go\pkg\mod
+        key: go-${{ runner.os }}-${{ inputs.for }}-${{ hashFiles('go.sum', 'build/quickrestic/go.sum') }}
+        restore-keys: go-${{ runner.os }}-${{ inputs.for }}-
+
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      if: inputs.node == 'true'
+      with:
+        node-version: 24
+        cache: npm
+        cache-dependency-path: gui/frontend/package-lock.json
+
+    # Straight from their releases, and only with the right sum. That of restic is in build.ps1.
+    - name: restic and rclone
+      shell: pwsh
+      env:
+        RCLONE: 1.76.1
+        RCLONE_SHA256: DD427474E0CDB8BF1461C742340C893F153EC7BEDE92E5C1C80659248EC1DFA8
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $links = New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\Microsoft\WinGet\Links"
+        $script = Get-Content build.ps1 -Raw
+        $version = [regex]::Match($script, "(?m)^\`$resticVersion = '([\d.]+)'").Groups[1].Value
+        $sum = [regex]::Match($script, "(?m)^\`$resticSha256\s*= '([0-9A-F]{64})'").Groups[1].Value
+        if (-not $version -or -not $sum) { throw 'build.ps1 no longer says which restic it takes' }
+
+        function Get-Program([string]$name, [string]$url) {
+            $zip = "$env:RUNNER_TEMP\$name.zip"
+            Invoke-WebRequest $url -OutFile $zip -MaximumRetryCount 4 -RetryIntervalSec 5
+            Expand-Archive $zip "$env:RUNNER_TEMP\$name" -Force
+            return $zip
+        }
+        Get-Program restic "https://github.com/restic/restic/releases/download/v$version/restic_${version}_windows_amd64.zip" | Out-Null
+        $restic = Get-ChildItem "$env:RUNNER_TEMP\restic\*.exe"
+        if ((Get-FileHash $restic).Hash -ne $sum) { throw "this is not the restic $version that build.ps1 names" }
+        Copy-Item $restic "$links\restic.exe"
+
+        $zip = Get-Program rclone "https://github.com/rclone/rclone/releases/download/v$env:RCLONE/rclone-v$env:RCLONE-windows-amd64.zip"
+        if ((Get-FileHash $zip).Hash -ne $env:RCLONE_SHA256) { throw "this is not rclone $env:RCLONE" }
+        Copy-Item (Get-ChildItem "$env:RUNNER_TEMP\rclone\*\rclone.exe") "$links\rclone.exe"
+        "$links" >> $env:GITHUB_PATH
+
+        # Windows gives the usual one by its short name, which no person's PC does.
+        New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\Temp" | Out-Null
+        "TEMP=$env:LOCALAPPDATA\Temp" >> $env:GITHUB_ENV
+        "TMP=$env:LOCALAPPDATA\Temp" >> $env:GITHUB_ENV

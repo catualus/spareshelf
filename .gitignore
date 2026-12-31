@@ -1,0 +1,24 @@
+# built binaries
+/spareshelf.exe
+/bin/
+
+# never commit secrets or anything that could hold one
+*.dpapi
+*password*
+*.pw
+.env
+
+# GUI build artifacts
+/spareshelf-gui.exe
+gui/bin/
+gui/frontend/node_modules/
+gui/frontend/dist/
+gui/frontend/bindings/
+/gui.exe
+
+# Windows resource objects, which build.ps1 makes with go-winres
+*.syso
+
+# packaged installers
+/dist/
+/gui/gui.exe

@@ -1,0 +1,149 @@
+# What every change goes through. A release goes through it too, with `real` (release.yml).
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
+  pull_request:
+    paths-ignore: ["**.md", "docs/**"]
+  workflow_dispatch:
+    inputs:
+      real:
+        description: Test with the restic that people get
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      real:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  look:
+    name: Look through the code
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      ACTIONLINT: v1.7.12
+      STATICCHECK: v0.8.2
+      GOVULNCHECK: v1.11.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Get the tools
+        run: |
+          go install "github.com/rhysd/actionlint/cmd/actionlint@$ACTIONLINT"
+          go install "honnef.co/go/tools/cmd/staticcheck@$STATICCHECK"
+          go install "golang.org/x/vuln/cmd/govulncheck@$GOVULNCHECK"
+          # What is built takes in the pages, which only have to be there for this.
+          mkdir -p gui/frontend/dist && touch gui/frontend/dist/index.html
+      # Each of these says what it finds, whatever the ones before it found.
+      - name: The workflows
+        run: actionlint
+      - name: Formatting, and go.mod
+        if: ${{ !cancelled() }}
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then echo "::error::gofmt would change: $unformatted"; exit 1; fi
+          go mod tidy -diff
+          go mod verify
+      # It is all for Windows, and can be read anywhere.
+      - name: Vet
+        if: ${{ !cancelled() }}
+        run: go vet ./...
+        env: { GOOS: windows }
+      # Without the rule for how errors are worded: people read them here, in whole sentences.
+      - name: Staticcheck
+        if: ${{ !cancelled() }}
+        run: staticcheck -checks inherit,-ST1005 ./...
+        env: { GOOS: windows }
+      - name: Known vulnerabilities in what is built in
+        if: ${{ !cancelled() }}
+        run: govulncheck ./...
+        env: { GOOS: windows }
+
+  setup:
+    name: Build the setup and try it out
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/prepare
+        with:
+          for: setup
+          node: "true"
+      - name: wails3, in the version of the library
+        shell: pwsh
+        run: |
+          go install "github.com/wailsapp/wails/v3/cmd/wails3@$(go list -m -f '{{.Version}}' github.com/wailsapp/wails/v3)"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "$(go env GOPATH)\bin" >> $env:GITHUB_PATH
+      - name: Build
+        shell: pwsh
+        run: .\build.ps1 -Package
+      - name: Nothing that is kept in git came out differently
+        shell: pwsh
+        run: |
+          git diff --exit-code
+          if ($LASTEXITCODE) { Write-Output '::error::Building changed files. Is winres.json committed together with VERSION?'; exit 1 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pages
+          path: gui/frontend/dist
+          retention-days: 1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: setup
+          path: dist/Spareshelf-Setup-*.exe
+          if-no-files-found: error
+          retention-days: 14
+      - name: Try the setup out, with a stand-in
+        shell: pwsh
+        run: .\installer\try.ps1
+
+  test:
+    name: Test (${{ matrix.part }})
+    needs: setup
+    runs-on: windows-2025
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["1/4", "2/4", "3/4", "4/4"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/prepare
+        with:
+          for: test
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pages
+          path: gui/frontend/dist
+      - name: Test
+        shell: pwsh
+        env:
+          PART: ${{ matrix.part }}
+          REAL: ${{ inputs.real }}
+        run: |
+          # The tests run without the rights of an administrator, to whom all this belongs here.
+          icacls . /grant "${env:USERNAME}:(OI)(CI)F" /Q
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $real = @(if ($env:REAL -eq 'true') { '-real' })
+          go run ./build/tests -at 4 -part $env:PART @real
+          exit $LASTEXITCODE

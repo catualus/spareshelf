@@ -1,0 +1,1588 @@
+/* Spareshelf — application stylesheet.
+ *
+ * One design system, expressed as tokens at the top and used everywhere below.
+ * The rules worth knowing before editing:
+ *
+ *   * Surfaces get lighter as they come forward: --bg, --rail, --surface,
+ *     --surface-2, --surface-3. Raised things also carry a 1px inset highlight
+ *     along their top edge, which is what separates a designed dark interface
+ *     from a flat grey one.
+ *   * Nothing changes state instantly. Every hover, press, toggle and view swap
+ *     goes through --t-* and --ease, and all of it is switched off under
+ *     prefers-reduced-motion.
+ *   * Interactive elements are focus-visible styled, not focus styled, so
+ *     keyboard users get a ring and mouse users never see one.
+ */
+
+/* The theme is Windows' own. The page sets data-theme from the Go side's
+   reading of the registry (main.ts), so the window and the title bar agree
+   with Settings > Personalisation even before WebView2 notices a change;
+   until then prefers-color-scheme decides. Every colour below is a
+   light-dark() pair, so nothing else in this file knows which theme it is
+   drawing. The values are WinUI's, opaque: where Windows 11 can draw Mica,
+   only the window itself (title bar and navigation pane) goes see-through,
+   below. */
+:root { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; } }
+
+:root {
+    /* The window: title bar and navigation pane sit on it, Windows' Mica. */
+    --mica: light-dark(#f3f3f3, #202020);
+    --rail: var(--mica);
+    /* The content area, one layer up from the window. */
+    --bg: light-dark(#f9f9f9, #272727);
+    /* Cards, controls at rest, controls under the pointer. */
+    --surface: light-dark(#ffffff, #2d2d2d);
+    --surface-2: light-dark(#fbfbfb, #323232);
+    --surface-3: light-dark(#f5f5f5, #383838);
+    --line: light-dark(#e5e5e5, #3a3a3a);
+    --line-soft: light-dark(#ebebeb, #303030);
+    --line-strong: light-dark(#d1d1d1, #454545);
+
+    --text: light-dark(#1a1a1a, #ffffff);
+    --text-2: light-dark(#5d5d5d, #cfcfcf);
+    --text-3: light-dark(#767676, #9d9d9d);
+
+    /* Windows' accent: AccentDark1 in the light theme, AccentLight2 in the
+       dark one. main.ts replaces the default blue with the system's. */
+    --accent-l: #005fb8;
+    --accent-d: #60cdff;
+    --accent: light-dark(var(--accent-l), var(--accent-d));
+    --on-accent: light-dark(#ffffff, #000000);
+    --accent-dim: var(--accent);
+    --accent-line: color-mix(in srgb, var(--accent) 55%, var(--line));
+    --sel-bg: color-mix(in srgb, var(--accent) 12%, var(--surface));
+    --sel-bg-hover: color-mix(in srgb, var(--accent) 16%, var(--surface));
+    --sel-bg-focus: color-mix(in srgb, var(--accent) 22%, var(--surface));
+
+    /* InfoBar severities: a colour for the icon and text that must stand
+       out, and a quiet fill behind the whole bar. */
+    --ok: light-dark(#0f7b0f, #6ccb5f);
+    --warn: light-dark(#9d5d00, #f2c94c);
+    --danger: light-dark(#c42b1c, #ff99a4);
+    --bulk: light-dark(#8a3fbf, #c79cf0);
+    --ok-bg: light-dark(#dff6dd, #393d1b);
+    --warn-bg: light-dark(#fff4ce, #433519);
+    --bad-bg: light-dark(#fde7e9, #442726);
+    --info-bg: light-dark(#f6f6f6, #2b2b2b);
+    --ok-line: light-dark(#bfe3bb, #4d5427);
+    --warn-line: light-dark(#f2dfa0, #5c4a24);
+    --bad-line: light-dark(#f4c4c8, #5e3634);
+    --info-line: color-mix(in srgb, var(--accent) 35%, var(--line));
+    --scrim: light-dark(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.5));
+    --scroll-thumb: light-dark(#c2c2c2, #5a5a5a);
+    --scroll-thumb-hover: light-dark(#a0a0a0, #7a7a7a);
+
+    /* WinUI controls: 4px corners on controls, 8px on cards and overlays. */
+    --r-sm: 4px;
+    --r: 4px;
+    --r-lg: 8px;
+
+    /* A control's lower edge is a shade darker than its sides, which is
+       what makes a WinUI button read as raised without a shadow. */
+    /* WinUI's control fills: translucent, so a button is a step lighter
+       than whatever it sits on — a card, a hovered row, the page — rather
+       than one fixed grey that a hovered row can match exactly. */
+    --ctl: light-dark(rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.061));
+    --ctl-hover: light-dark(rgba(249, 249, 249, 0.5), rgba(255, 255, 255, 0.084));
+    --ctl-press: light-dark(rgba(249, 249, 249, 0.3), rgba(255, 255, 255, 0.033));
+    --ctl-off: light-dark(rgba(249, 249, 249, 0.3), rgba(255, 255, 255, 0.042));
+    --edge: inset 0 -1px 0 light-dark(rgba(0, 0, 0, 0.06), rgba(0, 0, 0, 0.12));
+    --shadow: 0 2px 4px light-dark(rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0.26));
+    --shadow-lg: 0 32px 64px light-dark(rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.56)),
+                 0 2px 21px light-dark(rgba(0, 0, 0, 0.15), rgba(0, 0, 0, 0.55));
+
+    /* WinUI's three durations and its fast-out, slow-in curve. */
+    --t-fast: 83ms;
+    --t: 167ms;
+    --t-slow: 333ms;
+    --ease: cubic-bezier(0, 0, 0, 1);
+    /* A slight overshoot, for a switch's knob. */
+    --ease-spring: cubic-bezier(0.34, 1.4, 0.5, 1);
+    --switch-line: var(--text-2);
+    --switch-knob-on: var(--on-accent);
+
+    --titlebar-h: 40px;
+}
+
+/* Mica, when the Go side turned it on (main.ts sets the class). The window
+   colour goes clear so Windows' material shows through the title bar and the
+   navigation pane, exactly as in Settings. The content area keeps its solid
+   layer: sticky headers, fades and scrolled rows are painted to match it,
+   and a see-through page would show the wallpaper through every one of
+   them. Windows itself flattens Mica when the window loses focus or
+   transparency effects are off, so neither needs handling here. */
+:root.mica { --mica: transparent; }
+
+/* Honour the system setting rather than deciding that this app's animation is
+   the exception. Everything below still works, it just arrives instantly. */
+@media (prefers-reduced-motion: reduce) {
+    :root { --t-fast: 0ms; --t: 0ms; --t-slow: 0ms; }
+    *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+    margin: 0;
+    height: 100%;
+    background: var(--mica);
+    color: var(--text);
+    font: 14px/1.55 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    /* A webview will happily let you drag-select the entire interface like a
+       web page, which instantly breaks the illusion of a native app. Text that
+       is worth copying — paths, IDs, numbers — opts back in below. */
+    user-select: none;
+    cursor: default;
+}
+
+::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+
+.path, .name, .big, .sub, td, .dlg-body, .hint, .banner, .toast, .job-label, .err-line { user-select: text; }
+/* restic errors can span several lines; run together they read as one. A page's own
+   sentences are wrapped in its source, and those lines are not for the reader. */
+.banner, .toast, .err-line { white-space: pre-line; }
+.banner > .prose { white-space: normal; }
+
+button { font: inherit; color: inherit; cursor: default; }
+
+:focus { outline: none; }
+:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: var(--r-sm);
+}
+
+/* Chromium's default scrollbar is a light-grey slab that sits in a dark app
+   like a sticker. */
+::-webkit-scrollbar { width: 11px; height: 11px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+    background: var(--scroll-thumb);
+    border: 3px solid transparent;
+    background-clip: content-box;
+    border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); background-clip: content-box; }
+::-webkit-scrollbar-corner { background: transparent; }
+
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.ic { width: 18px; height: 18px; flex: 0 0 auto; }
+
+/* ---------------------------------------------------------------- titlebar
+
+   The window is frameless and draws its own caption. --wails-non-client-region
+   hands each area back to Windows, so dragging the caption does Aero Snap,
+   double-clicking maximises, and hovering the maximise button opens the
+   Windows 11 Snap Layouts flyout — all the native behaviour a hand-rolled
+   title bar normally throws away. */
+
+.titlebar {
+    position: fixed; inset: 0 0 auto 0; height: var(--titlebar-h); z-index: 40;
+    display: flex; align-items: stretch;
+    background: var(--mica);
+}
+
+.tb-caption {
+    /* Both mechanisms. --wails-non-client-region hands the area to Windows,
+       which is what gives Aero Snap and double-click-to-maximise; --wails-draggable
+       is the runtime's own JavaScript fallback, which posts WM_NCLBUTTONDOWN
+       itself. Declaring one without the other is how this window ended up
+       immovable: the region was declared but nothing consulted it until
+       WebView2CompositionHosting was also switched on. */
+    --wails-non-client-region: caption;
+    --wails-draggable: drag;
+    flex: 1 1 auto;
+    display: flex; align-items: center; gap: 9px;
+    padding-left: 12px; min-width: 0;
+}
+.tb-title { font-size: 12.5px; font-weight: 500; color: var(--text-2); letter-spacing: 0.015em; }
+
+.brand-mark {
+    width: 22px; height: 22px; border-radius: 6px;
+    display: grid; place-items: center;
+    background: var(--accent);
+    color: var(--on-accent);
+    box-shadow: var(--edge);
+}
+.brand-mark .ic { width: 16px; height: 16px; }
+
+.tb-controls { display: flex; flex: 0 0 auto; }
+.tb-btn {
+    --wails-non-client-region: minimize;
+    width: 46px; border: 0; background: transparent;
+    color: var(--text-2);
+    display: grid; place-items: center;
+    transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.tb-btn .ic { width: 10px; height: 10px; }
+#win-max { --wails-non-client-region: maximize; }
+#win-close { --wails-non-client-region: close; }
+.tb-btn:hover { background: light-dark(rgba(0, 0, 0, 0.037), rgba(255, 255, 255, 0.06)); color: var(--text); }
+.tb-btn.danger:hover { background: #c42b1c; color: #fff; }
+/* The buttons are hit-tested by Windows, so :hover never fires on them. The
+   runtime tells us instead, and this class stands in. */
+.tb-btn.nc-hover { background: var(--surface-2); color: var(--text); }
+.tb-btn.danger.nc-hover { background: #c42b1c; color: #fff; }
+
+/* ------------------------------------------------------------------ shell */
+
+.shell { display: flex; height: 100%; padding-top: var(--titlebar-h); }
+
+/* The navigation pane is Windows 11's NavigationView: labelled items on the
+   window's own background, the one on display marked by a pill and a short
+   accent bar. It is a fixed width; under 1200px of window it folds to its
+   icons, as NavigationView's compact mode does. 1200 rather than WinUI's
+   1008 because the folder table's fixed columns need about 720px beside
+   the name, and below that the name column was squeezed to nothing. A flex item may not shrink
+   below its content by default, so min-width: 0 is what lets a long status
+   line wrap instead of widening the pane. */
+.navpane {
+    flex: 0 0 256px;
+    width: 256px; min-width: 0;
+    background: var(--mica);
+    display: flex; flex-direction: column;
+    padding: 4px 4px 4px;
+}
+.nav-search {
+    position: relative; display: flex; align-items: center;
+    margin: 2px 12px 8px 8px;
+}
+.nav-search input {
+    width: 100%; height: 32px; padding: 0 34px 0 11px;
+    font: inherit; color: var(--text);
+    background: var(--surface-2); border: 1px solid var(--line);
+    border-bottom-color: var(--text-3); border-radius: var(--r);
+}
+.nav-search input::placeholder { color: var(--text-2); }
+.nav-search input:hover { background: var(--surface-3); }
+.nav-search input:focus { background: var(--surface); border-bottom: 2px solid var(--accent); outline: none; }
+.nav-search input::-webkit-search-cancel-button { display: none; }
+.nav-search-go {
+    position: absolute; right: 3px; width: 28px; height: 26px;
+    display: grid; place-items: center;
+    background: transparent; border: 0; border-radius: var(--r-sm); color: var(--text-2);
+}
+.nav-search-go:hover { background: var(--surface-3); color: var(--text); }
+.nav-search-go .ic { width: 14px; height: 14px; }
+
+.nav-list, .nav-sub { list-style: none; margin: 0; padding: 0; }
+.nav-list { flex: 0 0 auto; }
+.navpane > .nav-list { flex: 1 1 auto; overflow-y: auto; }
+.ni {
+    position: relative;
+    display: flex; align-items: center; gap: 14px;
+    width: 100%; height: 36px; text-align: left;
+    padding: 0 12px 0 16px; margin: 2px 0;
+    background: transparent; border: 0; border-radius: var(--r);
+    color: var(--text);
+    transition: background var(--t-fast) linear;
+}
+.ni .ic { width: 16px; height: 16px; flex: none; }
+.ni-label { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ni:hover { background: light-dark(rgba(0, 0, 0, 0.037), rgba(255, 255, 255, 0.06)); }
+.ni:active { background: light-dark(rgba(0, 0, 0, 0.024), rgba(255, 255, 255, 0.04)); color: var(--text-2); }
+.ni.active { background: light-dark(rgba(0, 0, 0, 0.037), rgba(255, 255, 255, 0.06)); }
+.ni.child { padding-left: 46px; }
+.ni-chev { display: grid; place-items: center; color: var(--text-2); }
+.ni-chev .ic { width: 12px; height: 12px; transform: rotate(90deg); transition: transform var(--t) var(--ease); }
+.ni[aria-expanded="true"] .ni-chev .ic { transform: rotate(-90deg); }
+
+/* The marker grows into place rather than blinking from one item to the next.
+   Scaled rather than resized, so it never asks for layout. */
+.ni.active::before {
+    content: ""; position: absolute; left: 0; top: 50%;
+    width: 3px; height: 16px; margin-top: -8px;
+    border-radius: 2px; background: var(--accent);
+    animation: marker var(--t) var(--ease);
+}
+@keyframes marker { from { transform: scaleY(0.25); opacity: 0; } }
+
+.nav-foot { display: flex; flex-direction: column; gap: 2px; padding-top: 6px; }
+
+/* What Spareshelf is doing, at the foot of the pane. */
+.nav-status {
+    position: relative;
+    display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 2px 14px; align-items: start;
+    width: 100%; margin: 0; padding: 9px 12px 11px 16px;
+    font: inherit; text-align: left; color: var(--text);
+    background: transparent; border: 0; border-radius: var(--r);
+    transition: background var(--t-fast) linear;
+}
+.nav-status:hover, .nav-status[data-state="open"] { background: light-dark(rgba(0, 0, 0, 0.037), rgba(255, 255, 255, 0.06)); }
+.ns-icon { display: grid; place-items: center; height: 20px; }
+.ns-text { display: grid; gap: 1px; min-width: 0; }
+.ns-head {
+    min-width: 0; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.ns-sub { font-size: 12px; line-height: 16px; color: var(--text-2); font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.nav-status.bad .ns-head { color: var(--danger); }
+.nav-status.sched-warn .ns-sub { color: var(--warn); }
+.ns-bar { grid-column: 2; position: relative; height: 3px; margin-top: 7px; }
+.ns-bar::before { content: ""; position: absolute; left: 0; right: 0; top: 1px; height: 1px; background: var(--text-3); }
+.ns-bar > span {
+    position: absolute; inset: 0; border-radius: 2px; background: var(--accent);
+    transform-origin: 0 50%; transition: transform var(--t) linear;
+}
+.ns-spin {
+    width: 14px; height: 14px; border-radius: 50%;
+    border: 2px solid color-mix(in srgb, var(--accent) 25%, transparent); border-top-color: var(--accent);
+    animation: spin 900ms linear infinite;
+}
+
+/* Compact: the pane keeps its icons and the status keeps its spinner or
+   dot; each item's name is in its tooltip. The group's heading goes, and
+   its screens line up with the rest. */
+@media (max-width: 1199px) {
+    .navpane { flex-basis: 56px; width: 56px; }
+    .nav-search, .ni-label, .ni-chev, .ns-text, .ns-bar { display: none; }
+    .ni, .ni.child { padding: 0; justify-content: center; }
+    .ni-group { display: none; }
+    .nav-sub[hidden] { display: block !important; }
+    .nav-status { grid-template-columns: 1fr; justify-items: center; padding: 12px 0; }
+}
+.dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--text-3); flex: 0 0 auto;
+    transition: background var(--t) var(--ease), box-shadow var(--t) var(--ease);
+}
+.dot.ok { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 18%, transparent); }
+.dot.warn { background: var(--warn); box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 18%, transparent); }
+.dot.bad { background: var(--danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 18%, transparent); }
+
+/* ------------------------------------------------------------------- main */
+
+/* The content area is a layer above the window: a lighter surface with a
+   rounded top-left corner, the way Settings and File Explorer sit their pages
+   beside the navigation pane. */
+.main {
+    flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0;
+    background: var(--bg);
+    border-top: 1px solid var(--line-soft); border-left: 1px solid var(--line-soft);
+    border-top-left-radius: var(--r-lg);
+}
+
+.main-head {
+    flex: 0 0 auto;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+    gap: 8px 16px; padding: 24px 32px 12px;
+}
+.main-head h1 {
+    margin: 0; font: 600 28px/36px "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+}
+.head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Positioned, so that whatever is placed inside a page scrolls and is cut off with it.
+   Text for screen readers far down a list made the whole window scroll otherwise. */
+.main-body { position: relative; flex: 1 1 auto; overflow-y: auto; padding: 8px 32px 32px; scroll-padding-top: 44px; }
+
+/* A view clicked to fades in. It used to lift and stagger over about 410 ms,
+   which is slow for something done dozens of times a day; a view reached by
+   Ctrl+1–9 gets no animation at all (main.ts leaves the class off). */
+.main-body.entering > * { animation: rise var(--t) var(--ease) both; }
+@keyframes rise { from { opacity: 0; } }
+
+/* ----------------------------------------------------------------- pieces */
+
+.btn {
+    padding: 6px 13px; border-radius: var(--r);
+    white-space: nowrap;
+    background: var(--ctl); border: 1px solid var(--line);
+    color: var(--text);
+    box-shadow: var(--edge);
+    transition: background var(--t-fast) var(--ease),
+                border-color var(--t-fast) var(--ease),
+                transform var(--t-fast) var(--ease),
+                opacity var(--t-fast) var(--ease);
+}
+.btn:hover { background: var(--ctl-hover); border-color: var(--line-strong); }
+.btn:active:not(:disabled):not(.primary):not(.danger) { background: var(--ctl-press); }
+/* A 1px dip on press. Tiny, but it is the difference between a button that
+   responds and a picture of a button. */
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn.primary { background: var(--accent); border-color: transparent; color: var(--on-accent); box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.2); }
+.btn.primary:hover { background: color-mix(in srgb, var(--accent) 90%, var(--bg)); border-color: transparent; }
+.btn.danger { background: var(--bad-bg); border-color: var(--bad-line); color: var(--danger); }
+.btn.danger:hover { background: color-mix(in srgb, var(--danger) 14%, var(--bad-bg)); border-color: var(--danger); }
+.btn:disabled, .btn[aria-disabled="true"] { color: var(--text-3); background: var(--ctl-off); border-color: var(--line-soft); box-shadow: none; }
+.btn.primary:disabled, .btn.primary[aria-disabled="true"] {
+    color: light-dark(#ffffff, rgba(255, 255, 255, 0.53));
+    background: light-dark(rgba(0, 0, 0, 0.22), rgba(255, 255, 255, 0.16)); border-color: transparent;
+}
+.btn:disabled:hover, .btn[aria-disabled="true"]:hover { background: var(--ctl-off); border-color: var(--line-soft); }
+.btn.primary:disabled:hover, .btn.primary[aria-disabled="true"]:hover { background: light-dark(rgba(0, 0, 0, 0.22), rgba(255, 255, 255, 0.16)); border-color: transparent; }
+.btn.sm { padding: 3px 10px; font-size: 12.5px; }
+
+.btn .ic { width: 15px; height: 15px; margin: 0 4px 0 -2px; vertical-align: -3px; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(226px, 1fr)); gap: 14px; }
+
+.card {
+    background: var(--surface);
+    border: 1px solid var(--line-soft);
+    border-radius: var(--r-lg);
+    padding: 15px 17px;
+    box-shadow: var(--edge), var(--shadow);
+    transition: border-color var(--t) var(--ease), background var(--t) var(--ease);
+}
+.cards .card:hover { border-color: var(--line); background: var(--surface-2); }
+.card h3 {
+    margin: 0 0 6px; font-size: 14px; font-weight: 600; color: var(--text-2);
+}
+.card .big {
+    font-size: 27px; font-weight: 600; line-height: 1.12;
+    letter-spacing: -0.02em; font-variant-numeric: tabular-nums;
+}
+.card .sub { color: var(--text-2); font-size: 13px; margin-top: 3px; }
+
+/* Capacity bars. Segments are laid side by side so the same bar shows both
+   the split between categories and the total against capacity. */
+.bar {
+    height: 8px; border-radius: 999px; background: var(--surface-2);
+    overflow: hidden; display: flex; margin-top: 13px;
+    box-shadow: inset 0 1px 2px light-dark(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.3));
+}
+.bar > span { display: block; height: 100%; transition: width var(--t-slow) var(--ease); }
+.bar > span:first-child { border-radius: 999px 0 0 999px; }
+.bar > span:last-child { border-radius: 0 999px 999px 0; }
+
+.legend { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+.legend-row { display: flex; align-items: center; gap: 9px; font-size: 12.5px; color: var(--text-2); }
+.legend-row .swatch { width: 9px; height: 9px; border-radius: 3px; flex: 0 0 auto; }
+.legend-row > span:not(.swatch):not(.val) { min-width: 0; overflow-wrap: anywhere; }
+.legend-row .val { margin-left: auto; color: var(--text); font-variant-numeric: tabular-nums; }
+
+.section { margin-top: 26px; }
+.section > h2 {
+    margin: 0 0 10px; font-size: 14px; font-weight: 600; color: var(--text);
+}
+
+table.list { width: 100%; border-collapse: separate; border-spacing: 0; }
+table.list th {
+    text-align: left; font-weight: 400; font-size: 12px; color: var(--text-2);
+    padding: 8px 10px; border-bottom: 1px solid var(--line);
+    /* Long tables scroll under the header rather than past it, so you never
+       lose track of which column you are reading. */
+    position: sticky; top: -20px; z-index: 1;
+    background: var(--bg);
+}
+table.list td { padding: 10px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+table.list tbody tr { transition: background var(--t-fast) var(--ease); }
+table.list tbody tr:hover { background: var(--surface); }
+table.list tbody tr:last-child td { border-bottom: 0; }
+table.list .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Row controls stay out of the way until the row is under the pointer. The
+   buttons keep their space so nothing reflows — only their weight changes. */
+/* --------------------------------------------------------- source review
+
+   The biggest folders a source is backing up, each one tickable. The share
+   percentage is the number that decides it, so it is the one set in the
+   accent colour rather than the byte count. */
+
+.review-list {
+    display: flex; flex-direction: column; gap: 2px;
+    margin-top: 12px; max-height: 320px; overflow-y: auto;
+}
+.review-row {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 9px 10px; border-radius: var(--r-sm);
+    background: var(--surface-2);
+}
+.review-row:hover { background: var(--surface-3); }
+.review-row input { margin-top: 3px; accent-color: var(--accent); }
+.review-text { min-width: 0; flex: 1 1 auto; }
+.review-head { display: flex; align-items: baseline; gap: 8px; }
+.review-name {
+    font-size: 13px; color: var(--text);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* Whole, whatever the name beside it takes: next to a path that breaks
+   anywhere, "17.1 GB" was one character a line. */
+.review-share {
+    flex: none; white-space: nowrap;
+    font-size: 12px; color: var(--accent); font-variant-numeric: tabular-nums;
+}
+.review-sub { font-size: 11.5px; color: var(--text-3); margin-top: 1px; }
+
+/* ------------------------------------------------------------- job queue
+
+   What is waiting behind the running job. Quiet by design: it is reassurance
+   that nothing was dropped, not a second progress display competing with the
+   one above it. */
+
+.job-queue { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.queue-row {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px;
+    min-height: 32px; padding: 0 4px 0 0; color: var(--text-2);
+}
+.queue-verb { color: var(--text-3); white-space: nowrap; }
+/* One line: the name is cut, and whole in its title and its ×'s label. */
+.queue-target { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.queue-drop {
+    width: 28px; height: 28px; line-height: 1;
+    display: grid; place-items: center;
+    background: none; border: 0; border-radius: var(--r);
+    color: var(--text-2); font-size: 16px;
+    transition: background var(--t-fast) linear, color var(--t-fast) linear;
+}
+.queue-drop:hover { background: var(--bad-bg); color: var(--danger); }
+
+/* ---------------------------------------------------------------- browser
+
+   Looking inside a snapshot. A file listing has to read as a file listing —
+   folders first, an icon per row, a path you can climb — or it reads as yet
+   another table of strings and nobody trusts it to be the real contents. */
+
+.crumbs {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 2px;
+    margin-bottom: 4px;
+}
+.crumb {
+    background: none; border: 0; padding: 3px 7px; border-radius: var(--r-sm);
+    color: var(--text-2); font: inherit; font-size: 13px;
+    max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+button.crumb:hover { background: var(--surface-2); color: var(--text); }
+.crumb.current { color: var(--text); font-weight: 500; }
+.crumb-sep { color: var(--text-3); font-size: 13px; }
+
+/* Folder and file names sit on the icon's baseline rather than beside it. */
+.linkish .ic, .file-name .ic { vertical-align: -4px; margin-right: 2px; }
+.file-name .ic { color: var(--text-3); }
+.linkish .ic { color: var(--accent); }
+tr.row-up .linkish .ic { color: var(--text-3); }
+tr.row-up td { border-bottom-color: var(--line); }
+
+.row-actions { display: flex; gap: 6px; justify-content: flex-end; align-items: center; }
+.btn.icon-only { padding: 0; width: 28px; font-size: 15px; line-height: 1; letter-spacing: 1px; }
+
+/* The row overflow menu. Fixed rather than absolute, because the table scrolls
+   and would clip it; positioned from the button's rect at open time. */
+.menu {
+    position: fixed; z-index: 60; min-width: 232px; max-width: 320px;
+    padding: 5px;
+    background: var(--surface-3);
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    box-shadow: var(--shadow-lg);
+    display: flex; flex-direction: column; gap: 1px;
+}
+.menu-item {
+    display: flex; flex-direction: column; gap: 2px;
+    padding: 8px 10px; text-align: left;
+    background: none; border: 0; border-radius: var(--r-sm);
+    color: var(--text); font: inherit; cursor: pointer;
+}
+.menu-item:hover, .menu-item:focus-visible { background: var(--surface-2); outline: none; }
+.menu-label { font-size: 13px; }
+.menu-hint { font-size: 11.5px; color: var(--text-3); }
+/* Destructive entries read as destructive before they are clicked, and sit
+   last in the list so the pointer does not pass over them on the way to
+   anything else. */
+.menu-item.danger .menu-label { color: var(--danger); }
+.menu-item.danger:hover, .menu-item.danger:focus-visible { background: var(--bad-bg); }
+/* Standard buttons, at full strength. One accent button per page is WinUI's
+   rule; a column of them, faded to two thirds until hovered, gave every row
+   a third blue that was neither the accent nor grey. */
+.row-actions .btn.primary { background: var(--ctl); border-color: var(--line); color: var(--text); box-shadow: var(--edge); }
+.row-actions .btn.primary:hover { background: var(--ctl-hover); border-color: var(--line-strong); }
+.row-actions .btn.primary[aria-disabled="true"] { color: var(--text-3); background: var(--ctl-off); border-color: var(--line-soft); box-shadow: none; }
+
+.empty {
+    color: var(--text-3); padding: 48px 34px; text-align: center;
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+}
+/* The empty state's own icon only. ".empty .ic" also reached the icon inside
+   an action button, which grew to 38px, faded, and pushed the label down. */
+.empty > .ic { width: 38px; height: 38px; opacity: 0.4; }
+/* An empty state that is the whole screen sits in the middle of it. */
+.empty.centered { min-height: 100%; justify-content: center; }
+.empty .empty-title { color: var(--text-2); font-size: 14.5px; max-width: 100%; overflow-wrap: anywhere; }
+.empty .empty-hint { font-size: 13px; max-width: min(42ch, 100%); overflow-wrap: anywhere; white-space: pre-line; }
+
+/* A status: a dot in the severity's colour on a neutral chip, the text in
+   the body colour. The InfoBar fills are made for whole bars; at pill size
+   the dark ones read as mud, and green or yellow text beside the accent
+   made every row look like it was coloured by a different app. A failure
+   keeps its colour in the text too, since it is the one that must be read. */
+.pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 1px 8px 1px 7px; border-radius: 999px;
+    font-size: 12px; line-height: 18px; white-space: nowrap;
+    color: var(--text); background: var(--surface-3); border: 1px solid var(--line);
+    --dot: var(--text-3);
+}
+.pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--dot); flex: none; }
+.pill.ok      { --dot: var(--ok); }
+.pill.warn    { --dot: var(--warn); }
+.pill.bad     { --dot: var(--danger); color: var(--danger); border-color: var(--bad-line); }
+.pill.info    { --dot: var(--accent); }
+.pill.muted   { color: var(--text-2); background: transparent; }
+
+.tag {
+    display: inline-block; padding: 1px 7px; margin: 0 4px 3px 0;
+    border-radius: 5px; font-size: 11px;
+    color: var(--text-2); background: var(--surface-2); border: 1px solid var(--line-soft);
+}
+
+.cat { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cat-dot { display: inline-block; width: 8px; height: 8px; border-radius: 3px; flex: 0 0 auto; }
+.cat-name {
+    min-width: 0; overflow: hidden; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+
+.name { font-weight: 500; }
+/* overflow-wrap rather than word-break: a long path still breaks where it
+   must, but a sentence wraps between words instead of "updat / e". */
+.sub-line { color: var(--text-3); font-size: 12px; margin-top: 2px; overflow-wrap: anywhere; }
+.sub-line.warn-line { color: var(--warn); }
+
+.banner {
+    margin-bottom: 16px; padding: 11px 15px; border-radius: var(--r);
+    display: flex; align-items: flex-start; gap: 10px;
+    background: var(--warn-bg); border: 1px solid var(--warn-line); color: var(--text);
+}
+.banner .ic { color: var(--warn); margin-top: 1px; }
+/* A restic error quotes sftp: URLs with no spaces; unwrapped, one pushed the
+   whole screen sideways. */
+.banner > span, .banner > div { min-width: 0; overflow-wrap: anywhere; }
+.banner.bad { background: var(--bad-bg); border-color: var(--bad-line); color: var(--text); }
+.banner.bad .ic { color: var(--danger); }
+.banner strong { color: var(--text); }
+
+/* Toggle switch.
+   display:inline-block is load-bearing — a <label> is inline by default, so
+   width and height were ignored and the knob rendered outside its track. */
+.switch {
+    display: inline-block; vertical-align: middle;
+    position: relative; width: 36px; height: 20px; flex: 0 0 auto;
+}
+.switch input { opacity: 0; width: 0; height: 0; }
+.switch span {
+    position: absolute; inset: 0; border-radius: 999px;
+    background: var(--surface-2); border: 1px solid var(--line);
+    transition: background var(--t) var(--ease), border-color var(--t) var(--ease);
+}
+.switch span::after {
+    content: ""; position: absolute; left: 2px; top: 2px;
+    width: 14px; height: 14px; border-radius: 50%;
+    background: var(--text-3);
+    /* The knob overshoots very slightly before settling. It is the one place
+       in the interface where a spring reads as satisfying rather than slow. */
+    transition: transform var(--t) cubic-bezier(0.34, 1.4, 0.5, 1),
+                background var(--t) var(--ease);
+}
+.switch:hover span { border-color: var(--switch-line); }
+.switch input:checked + span { background: var(--accent-dim); border-color: var(--accent-line); }
+.switch input:checked + span::after { transform: translateX(16px); background: var(--switch-knob-on); }
+.switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* A control that reads as text until you approach it. Used where a value is
+   both information and the way you change it, like a source's schedule —
+   a full button there would turn every row into a wall of chrome. */
+.linkish {
+    /* Block, and as wide as its cell. A control whose hit area is only as big
+       as the word inside it is a control people miss, and "hourly" is a short
+       word. */
+    display: block; width: 100%; text-align: left;
+    background: none; border: 0; padding: 3px 6px; margin-left: -6px;
+    border-radius: var(--r-sm); color: var(--text);
+    transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.linkish:hover { background: var(--surface-2); color: var(--accent); }
+/* The literal character, not a BE escape. CSS terminates a hex escape at
+   the first non-hex character, so an escape followed by more letters is a
+   parsing trap — this one rendered as a tofu box followed by "BE". The space
+   doesn't break, or the arrow has a line of its own under a long value. */
+.linkish::after {
+    content: "\a0▾"; color: var(--text-3); font-size: 10px; vertical-align: 1px;
+}
+
+/* A link in or under a line of text, to somewhere else in the window. */
+.linkbtn { background: none; border: 0; padding: 0; font: inherit; text-align: left; color: var(--accent); cursor: pointer; }
+.linkbtn:hover { text-decoration: underline; }
+
+.sched-card { padding: 16px 18px; }
+.sched-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sched-title { font-size: 13px; font-weight: 500; color: var(--text-2); margin-bottom: 8px; }
+
+.dlg-input {
+    display: block; width: 100%; margin-top: 14px;
+    padding: 8px 11px; border-radius: var(--r);
+    background: var(--bg); border: 1px solid var(--line); color: var(--text);
+    font: inherit;
+}
+.dlg-input:focus { border-color: var(--accent-line); }
+
+/* A list of options presented as the action itself. Clicking one is the
+   answer, so these are large targets with their reasoning attached rather than
+   radio buttons above a confirm button. */
+.choices { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.choice {
+    display: flex; flex-direction: column; gap: 2px; text-align: left;
+    padding: 10px 13px; border-radius: var(--r);
+    background: var(--surface-2); border: 1px solid var(--line);
+    box-shadow: var(--edge);
+    transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease),
+                transform var(--t-fast) var(--ease);
+}
+.choice:hover { background: var(--surface-3); border-color: var(--accent-line); }
+.choice:active { transform: translateY(1px); }
+.choice.current { border-color: var(--accent-line); background: var(--sel-bg); }
+.choice.current .choice-label::after {
+    content: " ✓"; color: var(--accent);
+}
+.choice-label { font-weight: 500; color: var(--text); }
+.choice-hint { font-size: 12.5px; color: var(--text-3); }
+
+/* A list of things to tick, as in a restore from the key vault. Laid out like
+   .choice so the two kinds of dialog read as one family. */
+.checks { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.check-row {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 13px; border-radius: var(--r);
+    background: var(--surface-2); border: 1px solid var(--line);
+}
+.check-row:hover { border-color: var(--accent-line); }
+.check-row input { margin-top: 3px; accent-color: var(--accent); }
+.check-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+
+/* Buttons that act on the whole Keys screen, or on a banner: always at full
+   strength, unlike .row-actions, which wait for their row to be hovered. */
+.key-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+/* Search field in a view's header actions. */
+.filter {
+    width: 280px; padding: 5px 11px; border-radius: var(--r);
+    background: var(--surface); border: 1px solid var(--line); color: var(--text);
+    font: inherit;
+    transition: border-color var(--t-fast) var(--ease);
+}
+/* The box no longer grows on focus: focus comes from the keyboard as often as
+   the mouse, and a width animation there moved the page under the caret. The
+   ring comes from the global :focus-visible rule; outline: none here used to
+   outrank it and leave a one-shade border change as the only cue. */
+.filter:focus { border-color: var(--accent-line); }
+
+
+/* Settings laid out in titled groups across the available width.
+   It was one unbroken 580px column of controls with the rest of the window
+   empty beside it, and nothing to say where one concern ended and the next
+   began. */
+/* Settings, as Windows draws its own: one column of groups, each a heading
+   over cards 3px apart. A field is a card with its name and explanation on
+   the left and its control on the right; a long one (a path, a URL) puts
+   its box underneath, full width. */
+.settings-grid { display: flex; flex-direction: column; gap: 28px; max-width: 1000px; }
+.group { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.group-head { padding: 0 0 6px; }
+.group-head h2 {
+    margin: 0; font-size: 14px; font-weight: 600; color: var(--text);
+}
+.group-hint { color: var(--text-2); font-size: 12px; margin-top: 2px; }
+.group > .field, .group > .row, .group > .card, .group > .banner {
+    margin: 0; padding: 14px 16px; border-radius: var(--r);
+    background: var(--surface); border: 1px solid var(--line-soft);
+}
+.group > .card { box-shadow: none; }
+.group > .banner { background: var(--bad-bg); }
+.group > .hint { padding: 6px 16px 0; }
+.group > .field {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 24px; row-gap: 2px; align-items: center;
+}
+.group > .field > label { grid-column: 1; grid-row: 1; font-size: 14px; font-weight: 400; }
+.group > .field > input { grid-column: 2; grid-row: 1 / span 2; width: 120px; }
+.group > .field > [id$="-hint"] { grid-column: 1; grid-row: 2; color: var(--text-2); }
+/* Anything else in a field (its error, extra buttons, a status line) runs
+   full width below, in order; only the field's own hint sits in row 2. */
+.group > .field > :not(label, input, [id$="-hint"]) { grid-column: 1 / -1; grid-row: auto; }
+.group > .field:has(> input.wide) { grid-template-columns: minmax(0, 1fr); }
+.group > .field:has(> input.wide) > input { grid-column: 1; grid-row: 3; width: 100%; margin-top: 8px; }
+/* A short answer in words, such as a name or an address: more room than a
+   number needs, and still beside its label. */
+.group > .field > input.mid { width: min(340px, 40vw); }
+/* The button that finds a path for you stands beside its box. */
+.group > .field:has(> .btn.field-act) { grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; }
+.group > .field:has(> .btn.field-act) > :is(label, [id$="-hint"]) { grid-column: 1 / -1; }
+.group > .field > .btn.field-act { grid-column: 2; grid-row: 3; margin-top: 8px; }
+/* The eye that shows a password lies on the end of its box, as in Windows. */
+.group > .field > .reveal { grid-column: 2; grid-row: 1 / span 2; justify-self: end; margin-right: 3px; }
+.group > .field:has(> input.wide) > .reveal { grid-column: 1; grid-row: 3; margin-top: 8px; }
+/* What can be done with what is in the box, under its end. */
+.group > .field > .field-acts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; padding-top: 6px; }
+
+@media (max-width: 760px) {
+    .group > .field:not(:has(> .btn.field-act)) { grid-template-columns: minmax(0, 1fr); }
+    .group > .field > input, .group > .field > .reveal { grid-column: 1; grid-row: 3; margin-top: 8px; }
+    .group > .field > input.mid { width: 100%; }
+}
+.group .field input[type=text] { max-width: 100%; }
+
+.settings-actions {
+    margin-top: 28px; padding-top: 20px;
+    border-top: 1px solid var(--line-soft);
+    max-width: 1100px;
+}
+
+/* Settings form */
+.form { max-width: 580px; display: flex; flex-direction: column; gap: 20px; }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-size: 13.5px; font-weight: 500; }
+/* Every hint, not only one inside a field. Two sat directly in their group and
+   fell back to full-size white body text, so they read as headings. */
+.hint { color: var(--text-3); font-size: 12px; line-height: 1.5; }
+/* A hint explaining the switch above it sits with that switch. */
+.group > .field.row + .hint { margin-top: -12px; }
+.field input[type=text], .field input[type=number], .field input[type=password] {
+    padding: 7px 11px; border-radius: var(--r);
+    background: var(--ctl); border: 1px solid var(--line); color: var(--text);
+    box-shadow: inset 0 -1px 0 var(--line-strong);
+    font: inherit; max-width: 100%;
+    transition: border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+}
+.field input:hover { border-color: var(--line-strong); }
+.field input:hover { background: var(--ctl-hover); }
+.field input:focus { outline: none; border-color: var(--line); background: var(--surface-2); box-shadow: inset 0 -2px 0 var(--accent); }
+.field input[type=number] { max-width: 120px; }
+.field.row { flex-direction: row; align-items: center; gap: 11px; }
+/* :not(.switch) is load-bearing. A toggle is itself a <label>, so a bare
+   `.field.row label` also matched the switch and overrode its own
+   `flex: 0 0 auto` — which stretched the 36px track across the whole row and
+   left the knob stranded at one end. Same trap as the switch being inline by
+   default; anything that selects labels in this file has to exclude it. */
+.field.row > label:not(.switch) { flex: 1 1 auto; }
+
+/* The status flyout beside the navigation pane: every job running, what is
+   waiting, and the schedule. A flyout is WinUI's: 8px corners, the acrylic
+   colour made solid, and the deep overlay shadow. */
+.fs-flyout {
+    z-index: 60;
+    width: 380px; max-width: calc(100vw - 24px);
+    max-height: min(560px, calc(100vh - 80px)); overflow-y: auto;
+    padding: 16px 16px 14px;
+    background: light-dark(#fcfcfc, #2c2c2c);
+    border: 1px solid light-dark(rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.3));
+    border-radius: var(--r-lg);
+    box-shadow: 0 8px 16px light-dark(rgba(0, 0, 0, 0.14), rgba(0, 0, 0, 0.26));
+    color: var(--text);
+}
+.fs-flyout[data-state="open"] { animation: flyin var(--t) var(--ease); }
+@keyframes flyin { from { opacity: 0; transform: translateX(-6px); } }
+.jf-title { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
+.job-panel > .jf-title + * { margin-top: 0; }
+.job-panel > .job-queue + .jf-title, .job-panel > .job-row + .jf-title, .job-panel > .jf-none + .jf-title { margin-top: 14px; }
+.jf-none { margin: 0; color: var(--text-2); }
+.jf-sched {
+    display: grid; gap: 2px; margin: 14px -16px -14px; padding: 12px 16px 14px;
+    border-top: 1px solid var(--line-soft); border-radius: 0 0 var(--r-lg) var(--r-lg);
+    background: var(--info-bg); font-size: 13px; color: var(--text-2);
+}
+.jf-sched strong { font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.jf-sched.warn { background: var(--warn-bg); }
+
+.job-row {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px;
+    padding: 6px 0 10px;
+}
+.job-row + .job-row { border-top: 1px solid var(--line-soft); padding-top: 10px; }
+.job-label {
+    grid-column: 1; min-width: 0; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.job-stats { grid-column: 1; grid-row: 2; font-size: 12px; line-height: 16px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.job-row .btn { grid-column: 2; grid-row: 1 / span 2; }
+.job-row .bar { grid-column: 1 / -1; height: 3px; margin-top: 6px; background: transparent; box-shadow: none; position: relative; overflow: visible; }
+.job-row .bar::before { content: ""; position: absolute; left: 0; right: 0; top: 1px; height: 1px; background: var(--text-3); }
+/* Progress is constant motion: linear, and short enough to keep up with the
+   250 ms updates rather than trail them. Scaled, not resized. */
+.job-row .bar > span {
+    position: absolute; inset: 0; border-radius: 2px; background: var(--accent);
+    transform-origin: 0 50%; transition: transform var(--t) linear;
+}
+.job-row.failed .bar > span { background: var(--danger); }
+.job-row.done .bar > span { background: var(--ok); }
+/* Cancelled is neither red nor green: someone chose it, and nothing went wrong. */
+.job-row.cancelled .bar > span { background: var(--text-3); }
+.job-row.failed .job-label { color: var(--danger); }
+
+/* Something is being waited for, beside the words that say what. */
+.job-spinner {
+    width: 14px; height: 14px; flex: none; border-radius: 50%;
+    border: 2px solid var(--line-strong); border-top-color: var(--accent);
+    animation: spin 700ms linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes sheen { from { transform: translateX(-100%); } to { transform: translateX(200%); } }
+
+/* ------------------------------------------------------------- skeletons
+
+   Placeholders shaped like the content that is coming, rather than the word
+   "Loading…" in the middle of an empty page. The layout does not jump when the
+   data lands, which is most of what makes a load feel fast. */
+
+.skel { background: var(--surface-2); border-radius: var(--r-sm); position: relative; overflow: hidden; }
+.skel::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, light-dark(rgba(0, 0, 0, 0.04), rgba(255, 255, 255, 0.05)), transparent);
+    animation: sheen 1.25s ease-in-out infinite;
+}
+.skel-line { height: 11px; }
+.skel-card { height: 104px; border-radius: var(--r-lg); }
+.skel-row { height: 38px; margin-bottom: 8px; border-radius: var(--r-sm); }
+
+/* Shown beside the header actions when the figures on screen are real but
+   being re-fetched. Deliberately quiet: it is not a warning, and it must not
+   pull the eye away from the numbers it is annotating. */
+.chip-refresh {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 0 10px; height: 30px;
+    font-size: 12px; color: var(--text-3);
+    border-radius: var(--r-sm);
+}
+.chip-refresh .chip-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--text-3);
+    animation: pulse 1.4s ease-in-out infinite;
+}
+@keyframes pulse {
+    0%, 100% { opacity: 0.25; }
+    50%      { opacity: 1; }
+}
+
+/* --------------------------------------------------------------- dialogs
+
+   window.confirm and window.alert render a stock Windows message box: light
+   grey, wrong typeface, wrong corner radius, and it blocks the event loop.
+   These do the same job in the application's own voice. */
+
+.scrim {
+    position: fixed; inset: 0; z-index: 60;
+    display: grid; place-items: center;
+    background: var(--scrim);
+    backdrop-filter: blur(3px);
+    animation: fade var(--t) var(--ease);
+}
+.scrim[hidden] { display: none; }
+@keyframes fade { from { opacity: 0; } }
+
+.dialog {
+    width: min(480px, calc(100vw - 64px));
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    box-shadow: var(--edge), var(--shadow-lg);
+    padding: 20px 22px 18px;
+    animation: pop var(--t) var(--ease);
+    /* A restore of twenty paths, or a long restic error, made the dialog
+       taller than a 600px window and put OK and Cancel off-screen. The body
+       scrolls instead; the title and the buttons stay put. */
+    max-height: calc(100vh - 48px);
+    display: flex; flex-direction: column;
+}
+@keyframes pop { from { opacity: 0; transform: translateY(10px) scale(0.985); } }
+.dialog h2 { margin: 0 0 9px; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; overflow-wrap: anywhere; flex: none; }
+/* overflow-wrap: a key's full path is one unbroken word, and ran past the
+   dialog's edge. */
+.dlg-body {
+    color: var(--text-2); font-size: 13.5px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere;
+    min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+    /* Room for the focus ring of a field at the edge of the scroll box. */
+    margin: 0 -4px; padding: 0 4px 2px;
+}
+.dlg-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 20px; flex: none; }
+
+/* ----------------------------------------------------------------- toasts */
+
+/* One stack, newest at the bottom, so several at once are all readable. The
+   host lets clicks through to the window except on the toasts themselves. */
+.toasts {
+    position: fixed; right: 20px; bottom: 20px; z-index: 70;
+    width: min(420px, calc(100vw - 40px));
+    display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+    pointer-events: none;
+}
+.toast {
+    pointer-events: auto;
+    max-width: 100%;
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 12px 10px 12px 16px; border-radius: var(--r-lg);
+    background: var(--surface-2); border: 1px solid var(--line);
+    box-shadow: var(--edge), var(--shadow-lg);
+    opacity: 1; transform: none;
+    transition: opacity var(--t) var(--ease), transform var(--t) var(--ease);
+}
+/* The entry state, committed before the first frame so the transition runs. */
+@starting-style {
+    .toast { opacity: 0; transform: translateY(10px) scale(0.98); }
+}
+/* Out faster than in: the system is answering, not the user deciding. */
+.toast.leaving { opacity: 0; transform: translateY(6px) scale(0.98); transition-duration: var(--t-fast); }
+.toast .ic { margin-top: 1px; flex: none; }
+/* A restic error carries an sftp: URL with no break points; let it break
+   rather than widen the window. */
+.toast-text { min-width: 0; overflow-wrap: anywhere; flex: 1; }
+.toast-close {
+    flex: none; display: grid; place-items: center;
+    width: 22px; height: 22px; margin: -1px 0 0 2px; padding: 0;
+    border: 0; border-radius: var(--r-sm); background: none; color: var(--text-3);
+}
+.toast-close:hover { background: var(--surface-3); color: var(--text); }
+.toast-close .ic { margin: 0; width: 12px; height: 12px; }
+.toast.bad { border-color: var(--bad-line); background: var(--bad-bg); }
+.toast.bad .ic { color: var(--danger); }
+.toast.ok { border-color: var(--ok-line); background: var(--ok-bg); }
+.toast.ok .ic { color: var(--ok); }
+.toast.info .ic { color: var(--text-2); }
+
+/* ------------------------------------------------- fixed-width table layout
+
+   Without table-layout:fixed the browser sizes columns from content, so a long
+   Windows path stretched the name column until the action buttons were crushed
+   and the toggle column collapsed to nothing. Fixed layout plus explicit widths
+   keeps the controls a constant size and makes the path the thing that
+   truncates, which is the only column where truncation is acceptable. */
+table.fixed { table-layout: fixed; }
+table.fixed th, table.fixed td { overflow: hidden; }
+
+.c-toggle { width: 56px; }
+.c-cat    { width: 150px; }
+/* Wide enough for "tomorrow 04:00" on the sub-line: a next-run time that
+   truncates to "tomorro…" is worse than not showing one. */
+.c-sched  { width: 142px; }
+.c-status { width: 132px; }
+.c-state  { width: 220px; }
+.c-prio   { width: 86px; }
+/* Wide enough for the widest pair of row buttons ("Back up data" and its
+   menu) and no wider. At 250px it held two small buttons and a lot of
+   nothing, while the paths beside it were cut off. */
+.c-act    { width: 172px; }
+/* One small button. In Activity, .c-act took from the folder's name what it had
+   to spare, and the name went over five lines in a small window. */
+.c-button { width: 96px; }
+/* The Keys table's buttons: a row can carry "Add password" or "Remove old
+   copies" beside "Forget", which .c-act cut off. Wider, and the buttons wrap
+   to a second line rather than run out of the cell. */
+.c-keyact { width: 268px; }
+/* The Keys table's Online and USB columns hold a short state or a date, and
+   wrap. At 168px each, a 1081px window left the key's name about 56px. */
+.c-copy   { width: 132px; }
+@media (max-width: 1280px) { .c-keyact { width: 200px; } }
+.row-actions.wrap { flex-wrap: wrap; row-gap: 6px; }
+.c-size   { width: 104px; }
+.c-played { width: 124px; }
+.c-repo   { width: 110px; }
+.c-when   { width: 168px; }
+.c-tags   { width: 190px; }
+
+/* Paths truncate with the full value on hover, rather than wrapping to three
+   lines and pushing every other row out of alignment. */
+.path {
+    color: var(--text-3); font-size: 12px; margin-top: 2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* Two lines, then cut: "… Digital Deluxe Edition" and the base game have
+   to be told apart without hovering. The full name is in its title. */
+.name {
+    overflow: hidden; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+/* MidPath: the head gives way long before the tail, and what follows the
+   path (a count, a size) never does. */
+.mid { display: flex; min-width: 0; white-space: nowrap; }
+.mid-head { flex: 0 1000 auto; min-width: 2ch; overflow: hidden; text-overflow: ellipsis; }
+.mid-tail { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mid-after { flex: none; padding-left: 0.5ch; }
+.name-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.name-line .name { min-width: 0; }
+.name-line .pill { flex: none; }
+.tags-row { margin-top: 4px; }
+
+/* An error message under a row. Two lines at most: enough to recognise what
+   went wrong, with the whole thing on hover, and never enough to push the rest
+   of the table apart. */
+.err-line {
+    color: var(--danger); font-size: 12px; margin-top: 3px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden; overflow-wrap: anywhere;
+}
+/* ErrorLine: a button, so the whole error is a click away. */
+button.err-line {
+    width: 100%; padding: 0; border: 0; background: none;
+    text-align: left; font-size: 12px; cursor: pointer;
+}
+button.err-line.open { display: block; overflow: visible; }
+
+/* At narrow widths the rail collapses to its icons. Below that the window
+   cannot get any smaller, so there is no third breakpoint to write. */
+@media (max-width: 1080px) {
+    .rail { flex-basis: 56px; width: 56px; }
+    .rail-nav button { justify-content: center; padding: 9px 0; gap: 0; }
+    .rail-nav button.active::before { display: none; }
+    /* Hidden from sight, not from screen readers: display: none took the
+       buttons' names with it and left eight unnamed icons. */
+    .rail-nav button span, .rail-foot span:not(.dot) {
+        position: absolute; width: 1px; height: 1px; overflow: hidden;
+        clip-path: inset(50%); white-space: nowrap;
+    }
+    .rail-foot { justify-content: center; padding-left: 0; padding-right: 0; margin: 12px 8px 0; }
+}
+
+/* ------------------------------------------------------------------ about
+
+   Which build is running and where from. Quiet, at the foot of Settings —
+   it is reference information, not something to read every visit. */
+
+.about {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px;
+    padding-top: 16px; border-top: 1px solid var(--line-soft);
+    font-size: 12px; color: var(--text-3);
+}
+.about-path {
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 11.5px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    max-width: 520px;
+}
+.about-warn { color: var(--warn); }
+
+/* ------------------------------------------------------------------ files
+
+   Everything in storage, browsed like a drive. It is laid out as a file
+   manager is — folder tree, sortable list, details — because that is the one
+   interface everybody already knows how to find a file in. The view owns its
+   whole area (main-body.fill) and scrolls its panes independently, so the
+   toolbar and the column headings never scroll away. */
+
+.main-body.fill { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+.main-body.fill > .fx { flex: 1 1 auto; }
+
+.fx { display: flex; flex-direction: column; min-height: 0; height: 100%; outline: none; }
+
+/* toolbar */
+.fx-bar {
+    flex: 0 0 auto; display: flex; align-items: center; gap: 8px;
+    padding: 10px 14px; border-bottom: 1px solid var(--line-soft);
+}
+.fx-navgroup { display: flex; gap: 2px; flex: 0 0 auto; }
+.fx-iconbtn {
+    width: 30px; height: 30px; flex: 0 0 auto;
+    display: grid; place-items: center; padding: 0;
+    border: 0; border-radius: var(--r-sm); background: transparent; color: var(--text-2);
+    transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), opacity var(--t-fast) var(--ease);
+}
+.fx-iconbtn:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+.fx-iconbtn:active:not(:disabled) { background: var(--surface-3); }
+.fx-iconbtn:disabled { opacity: 0.32; }
+.fx-iconbtn .ic { width: 17px; height: 17px; }
+
+.fx-crumbs {
+    flex: 1 1 auto; min-width: 0; height: 32px;
+    display: flex; align-items: center; gap: 1px; padding: 0 4px;
+    background: var(--surface); border: 1px solid var(--line-soft); border-radius: var(--r);
+    overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+}
+.fx-crumbs::-webkit-scrollbar { display: none; }
+.fx-crumb {
+    flex: 0 0 auto; max-width: 280px;
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 7px; border: 0; border-radius: var(--r-sm);
+    background: none; color: var(--text-2); font-size: 13px;
+    transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.fx-crumb span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-crumb .ic { width: 15px; height: 15px; color: var(--accent); }
+.fx-crumb:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+.fx-crumb:disabled { color: var(--text); font-weight: 500; }
+.fx-sep { flex: 0 0 auto; color: var(--text-3); font-size: 12px; padding: 0 1px; }
+
+.fx-asof {
+    flex: 0 0 auto; height: 32px; max-width: 280px;
+    display: inline-flex; align-items: center; gap: 7px; padding: 0 11px;
+    background: var(--surface); border: 1px solid var(--line-soft); border-radius: var(--r);
+    color: var(--text-2); font-size: 12.5px; white-space: nowrap;
+    transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.fx-asof span:not(.fx-caret) { overflow: hidden; text-overflow: ellipsis; }
+.fx-asof .ic { width: 15px; height: 15px; flex: 0 0 auto; }
+.fx-asof:hover { background: var(--surface-2); border-color: var(--line); color: var(--text); }
+.fx-asof.older { color: var(--warn); border-color: var(--warn-line); background: var(--warn-bg); }
+.fx-asof[hidden] { display: none; }
+.fx-caret { font-size: 10px; color: var(--text-3); }
+
+.fx-search {
+    flex: 0 1 280px; min-width: 150px; height: 32px;
+    display: flex; align-items: center; gap: 7px; padding: 0 10px;
+    background: var(--surface); border: 1px solid var(--line-soft); border-radius: var(--r);
+    color: var(--text-3); cursor: text;
+    transition: border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+}
+/* The input inside has no outline of its own, so the box carries the ring. */
+.fx-search:focus-within { border-color: var(--accent-line); background: var(--surface-2); color: var(--text-2); outline: 2px solid var(--accent); outline-offset: 2px; }
+.fx-search .ic { width: 15px; height: 15px; }
+.fx-search input {
+    flex: 1 1 auto; min-width: 0; padding: 0;
+    border: 0; outline: none; background: transparent;
+    color: var(--text); font: inherit; font-size: 13px;
+}
+.fx-search input::placeholder { color: var(--text-3); }
+
+
+.fx-checking { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text-3); white-space: nowrap; }
+.fx-checking[hidden] { display: none; }
+.fx-checking .chip-dot {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--text-3);
+    animation: pulse 1.4s ease-in-out infinite;
+}
+
+/* The line under the toolbar that says what you are looking at when it is not
+   simply "the newest backup, complete": an older backup, an index still being
+   built, the only copy of something archived. */
+.fx-note {
+    flex: 0 0 auto; display: flex; align-items: center; gap: 10px;
+    padding: 7px 16px; font-size: 12.5px;
+    background: var(--surface); color: var(--text-2);
+    border-bottom: 1px solid var(--line-soft);
+}
+.fx-note[hidden] { display: none; }
+.fx-note > span { flex: 1 1 auto; min-width: 0; }
+.fx-note .ic { width: 16px; height: 16px; color: var(--accent); }
+.fx-note.warn { background: var(--warn-bg); color: var(--text); }
+.fx-note.warn .ic { color: var(--warn); }
+.fx-note.bad { background: var(--bad-bg); color: var(--text); }
+.fx-note.bad .ic { color: var(--danger); }
+
+/* panes */
+.fx-main { flex: 1 1 auto; min-height: 0; display: flex; }
+
+.fx-tree {
+    flex: 0 0 236px; overflow: auto; padding: 8px 6px 16px;
+    border-right: 1px solid var(--line-soft);
+}
+.fx-node {
+    display: flex; align-items: center; gap: 6px;
+    height: 28px; padding-right: 8px; margin-bottom: 1px;
+    border-radius: var(--r-sm); color: var(--text-2); font-size: 13px; white-space: nowrap;
+    transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.fx-node:hover { background: var(--surface); color: var(--text); }
+.fx-node.current { background: var(--surface-2); color: var(--text); box-shadow: var(--edge); }
+.fx-node .ic { width: 16px; height: 16px; flex: 0 0 auto; }
+.fx-node-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* The storage or the PC behind a name, which is all that tells two rows apart: a name that
+   is too long gives way to it, up to half of the row. */
+.fx-from { flex: 0 0 auto; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-3); }
+.fx-chev {
+    flex: 0 0 auto; width: 18px; height: 18px; padding: 0;
+    display: grid; place-items: center;
+    border: 0; border-radius: 4px; background: none; color: var(--text-3);
+}
+.fx-chev .ic { width: 11px; height: 11px; transition: transform var(--t-fast) var(--ease); }
+.fx-chev.open .ic { transform: rotate(90deg); }
+.fx-chev:hover { color: var(--text); background: var(--surface-3); }
+.fx-chev.none { visibility: hidden; }
+.fx-chev.loading .ic { opacity: 0.3; }
+
+.fx-pane { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; position: relative; }
+
+/* One column template for the heading and every row, so they cannot drift
+   apart. Size is last and right-aligned, as numbers are everywhere else. */
+.fx-grid {
+    display: grid; align-items: center; column-gap: 14px; padding: 0 16px;
+    grid-template-columns: minmax(200px, 1fr) 140px 150px 88px;
+}
+.fx-grid.search { grid-template-columns: minmax(180px, 1fr) minmax(140px, 0.9fr) 148px 92px; }
+.fx.compact .fx-grid:not(.search) { grid-template-columns: minmax(160px, 1fr) 136px 84px; }
+.fx.compact .fx-col-type { display: none; }
+.fx.compact .fx-grid.search { grid-template-columns: minmax(160px, 1fr) minmax(120px, 0.8fr) 84px; }
+.fx.compact .fx-grid.search .fx-col-date { display: none; }
+.fx.narrow .fx-details { display: none; }
+.fx.narrow .fx-tree { flex-basis: 196px; }
+
+.fx-head { flex: 0 0 auto; height: 34px; border-bottom: 1px solid var(--line); }
+.fx-th {
+    display: flex; align-items: center; gap: 6px; height: 100%; min-width: 0; padding: 0;
+    border: 0; background: none; text-align: left; white-space: nowrap; overflow: hidden;
+    font-size: 12px; font-weight: 400;
+    color: var(--text-2); transition: color var(--t-fast) var(--ease);
+}
+.fx-th:hover { color: var(--text); }
+.fx-th.fx-col-size { justify-content: flex-end; }
+.fx-sortmark { font-size: 8px; color: var(--accent); }
+
+.fx-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; position: relative; outline: none; }
+.fx-spacer { position: relative; min-height: 100%; }
+.fx-row {
+    position: absolute; left: 0; right: 0; height: 30px;
+    font-size: 13px; transition: background var(--t-fast) var(--ease);
+}
+.fx-row:hover { background: var(--surface); }
+.fx-row.sel { background: var(--sel-bg); }
+.fx-row.sel:hover { background: var(--sel-bg-hover); }
+.fx-list:focus .fx-row.sel { background: var(--sel-bg-focus); }
+.fx-list:focus-visible .fx-row.focus { box-shadow: inset 0 0 0 1px var(--accent); }
+/* With no row focused (a folder just opened, an empty one, back from search)
+   the list itself shows that it has the keyboard; it showed nothing. */
+.fx-list:focus-visible:not(:has(.fx-row.focus)) { box-shadow: inset 0 0 0 2px var(--accent); }
+.fx-row.dim .fx-label { color: var(--text-3); }
+.fx-cell { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-name { display: flex; align-items: center; gap: 9px; }
+.fx-ic { display: inline-flex; flex: 0 0 auto; }
+.fx-name .ic { width: 17px; height: 17px; color: var(--text-3); }
+.fx-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.fx-dim { color: var(--text-3); font-size: 12.5px; }
+.fx-num { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-2); font-size: 12.5px; }
+.fx-badge {
+    flex: 0 0 auto; padding: 0 7px; line-height: 18px; border-radius: 999px; font-size: 11px;
+    color: var(--accent); background: var(--info-bg); border: 1px solid var(--info-line);
+}
+.fx-badge.bad { color: var(--danger); background: var(--bad-bg); border-color: var(--bad-line); }
+.fx-badge[hidden] { display: none; }
+.fx-menu-item.danger .ic { color: var(--danger); }
+.fx .ic.accent { color: var(--accent); }
+.fx .ic.warn { color: var(--warn); }
+.fx .ic.muted { color: var(--text-3); }
+.fx-list .empty { position: absolute; inset: 0; justify-content: center; }
+
+/* Shown only when opening a folder takes long enough to notice — which is
+   when a backup is still being indexed and folders come from storage one at
+   a time. The old listing stays, dimmed, rather than going blank. */
+.fx-overlay {
+    position: absolute; left: 0; right: 0; top: 34px; z-index: 2;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    padding: 12px; font-size: 12.5px; color: var(--text-2);
+    background: linear-gradient(var(--bg), transparent); pointer-events: none;
+}
+.fx-overlay[hidden] { display: none; }
+.fx.busy .fx-list { opacity: 0.55; transition: opacity var(--t) var(--ease); }
+.fx-spin {
+    flex: 0 0 auto; width: 14px; height: 14px; border-radius: 50%;
+    border: 2px solid var(--line); border-top-color: var(--accent);
+    animation: spin 700ms linear infinite;
+}
+
+.fx-details {
+    flex: 0 0 276px; overflow-y: auto; padding: 16px 16px 20px;
+    display: flex; flex-direction: column; gap: 11px;
+    border-left: 1px solid var(--line-soft);
+}
+.fx.no-details .fx-details { display: none; }
+.fx-dhead { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.fx-dhead .ic.big { width: 38px; height: 38px; color: var(--text-3); }
+.fx-dhead .ic.big.accent { color: var(--accent); }
+.fx-dtitle { min-width: 0; }
+.fx-dname { font-weight: 600; font-size: 14px; word-break: break-word; user-select: text; }
+.fx-dsub { color: var(--text-3); font-size: 12px; }
+.fx-dl { display: flex; flex-direction: column; gap: 1px; }
+.fx-dt { font-size: 12px; color: var(--text-2); }
+.fx-dd { font-size: 13px; color: var(--text); word-break: break-word; white-space: pre-line; user-select: text; }
+.fx-dd.mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12px; color: var(--text-2); }
+.fx-dactions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.fx-dhint { margin: 2px 0 0; color: var(--text-3); font-size: 12.5px; line-height: 1.55; }
+
+.fx-status {
+    flex: 0 0 auto; height: 30px;
+    display: flex; align-items: center; gap: 14px; padding: 0 8px 0 16px;
+    border-top: 1px solid var(--line-soft); font-size: 12px; color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+}
+.fx-status-left { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-status-right { flex: 0 0 auto; white-space: nowrap; }
+.fx-status .fx-iconbtn { width: 26px; height: 26px; }
+.fx:not(.no-details) .fx-status .fx-iconbtn { color: var(--accent); }
+
+/* context menu: the row menu's look, with an icon beside each entry */
+.fx-menu { min-width: 250px; max-width: 360px; }
+.fx-menu-item { flex-direction: row; align-items: center; gap: 10px; }
+.fx-menu-item .ic { width: 16px; height: 16px; color: var(--text-3); flex: 0 0 auto; }
+.fx-menu-item:disabled { opacity: 0.4; cursor: default; }
+.fx-menu-item:disabled:hover { background: none; }
+.fx-menu-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.fx-menu-sep { height: 1px; margin: 4px 6px; background: var(--line); }
+
+/* preview and versions: larger than a confirm, same family */
+.fx-modal-scrim {
+    position: fixed; inset: 0; z-index: 55;
+    display: grid; place-items: center;
+    background: var(--scrim); backdrop-filter: blur(3px);
+    animation: fade var(--t) var(--ease);
+}
+.fx-modal {
+    width: min(560px, calc(100vw - 64px)); max-height: calc(100vh - 80px);
+    display: flex; flex-direction: column;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
+    box-shadow: var(--edge), var(--shadow-lg);
+    animation: pop var(--t) var(--ease);
+}
+.fx-modal.wide { width: min(900px, calc(100vw - 64px)); }
+.fx-modal-head {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 15px 14px 12px 22px; border-bottom: 1px solid var(--line-soft);
+}
+.fx-modal-titles { flex: 1 1 auto; min-width: 0; }
+.fx-modal-titles h2 {
+    margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; user-select: text;
+    overflow: hidden; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.fx-modal-sub { margin-top: 2px; font-size: 12px; color: var(--text-3); }
+.fx-modal-body { flex: 1 1 auto; min-height: 120px; overflow: auto; padding: 16px 22px; }
+.fx-modal-foot {
+    display: flex; align-items: center; gap: 8px;
+    padding: 12px 16px 14px 22px; border-top: 1px solid var(--line-soft);
+}
+.fx-grow { flex: 1 1 auto; }
+.fx-modal-note { margin-top: 12px; font-size: 12px; color: var(--text-3); }
+.fx-pre {
+    margin: 0; color: var(--text); user-select: text; tab-size: 4;
+    font: 12.5px/1.55 ui-monospace, "Cascadia Mono", Consolas, monospace;
+    white-space: pre-wrap; word-break: break-word;
+}
+/* Images sit on a checkerboard, so transparency reads as transparency rather
+   than as the dialog's background colour. */
+.fx-img {
+    display: grid; place-items: center; min-height: 200px; padding: 12px;
+    border-radius: var(--r);
+    background-color: var(--surface-2);
+    background-image:
+        linear-gradient(45deg, var(--surface-3) 25%, transparent 25%),
+        linear-gradient(-45deg, var(--surface-3) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, var(--surface-3) 75%),
+        linear-gradient(-45deg, transparent 75%, var(--surface-3) 75%);
+    background-size: 18px 18px;
+    background-position: 0 0, 0 9px, 9px -9px, -9px 0;
+}
+.fx-img img { display: block; max-width: 100%; max-height: calc(100vh - 260px); object-fit: contain; }
+.fx-loading { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 44px 0; color: var(--text-2); font-size: 13px; }
+
+.fx-vintro { display: flex; flex-direction: column; gap: 3px; margin-bottom: 14px; }
+.fx-vpath { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12px; color: var(--text-2); word-break: break-all; user-select: text; }
+.fx-vlist { display: flex; flex-direction: column; gap: 6px; }
+.fx-vrow {
+    display: flex; align-items: center; gap: 14px; padding: 10px 12px;
+    background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: var(--r);
+}
+.fx-vrow.viewing { border-color: var(--accent-line); }
+.fx-vmain { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fx-vwhen { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13px; font-weight: 500; }
+.fx-vbadges { display: inline-flex; gap: 5px; }
+.fx-vacts { flex: 0 0 auto; display: flex; gap: 6px; }
+
+/* The log screen: monospace, selectable, and scrolling inside the view. */
+.log-pre { max-height: calc(100vh - 210px); overflow: auto; user-select: text; font-size: 12px; line-height: 1.5; margin-top: 8px; }
+
+/* Settings-style rows (WinUI's SettingsCard): an icon, a name with a line
+   under it, and what it does at the right. Rows in a group sit 3px apart on
+   the content layer, each its own card. A row that opens something is a
+   button with a chevron. Home uses them; the protected pages will. */
+.srows { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; }
+.srow {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 64px; width: 100%;
+    padding: 12px 16px; border-radius: var(--r); text-align: left;
+    background: var(--surface); border: 1px solid var(--line-soft); color: var(--text);
+    font: inherit;
+}
+.srow > .empty { flex: 1; }
+button.srow { cursor: pointer; transition: background var(--t-fast) var(--ease); }
+button.srow:hover { background: var(--surface-2); }
+button.srow:active { background: var(--surface-3); }
+.srow-icon { flex: none; display: grid; place-items: center; width: 20px; color: var(--text); }
+.srow-icon .ic { width: 20px; height: 20px; }
+.srow-text { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 1px; overflow-wrap: anywhere; }
+.srow-text > small { font-size: 12px; color: var(--text-2); line-height: 16px; }
+.srow-name { display: -webkit-box; line-clamp: 2; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.srow-side { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px 12px; margin-left: auto; max-width: 100%; }
+.srow-chev { flex: none; color: var(--text-2); }
+.srow-chev .ic { width: 14px; height: 14px; }
+@media (max-width: 640px) { .srow-side .meter { width: 72px; } }
+
+/* WinUI's InfoBar: a severity badge, the message, and its one action. Home
+   lists problems in them; a page puts one above its rows for what is wrong
+   with several of them at once. */
+.infobars { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.infobar {
+    display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 0 12px; align-items: start;
+    padding: 12px 12px 12px 16px; border-radius: var(--r);
+    border: 1px solid var(--line-soft); background: var(--info-bg);
+    --sev: var(--accent);
+}
+.infobar.warn { background: var(--warn-bg); --sev: var(--warn); }
+.infobar.bad { background: var(--bad-bg); --sev: var(--danger); }
+.ib-sev {
+    width: 16px; height: 16px; margin-top: 2px; border-radius: 50%;
+    display: grid; place-items: center; background: var(--sev); color: var(--surface);
+}
+.ib-sev .ic { width: 10px; height: 10px; }
+.ib-text { min-width: 0; overflow-wrap: anywhere; user-select: text; }
+.ib-text strong { font-weight: 600; margin-right: 4px; }
+.ib-detail { margin: 4px 0 0; color: var(--text-2); font-size: 13px; white-space: pre-line; }
+.ib-detail.clamp { display: -webkit-box; line-clamp: 2; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.infobar > .btn, .infobar > .ib-acts { align-self: center; }
+.ib-acts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+
+/* A table drawn as Settings-style rows: each row its own card, 3px apart,
+   with the header as quiet column labels over them. The protected pages use
+   it, so a long list keeps its columns and its windowing but looks like the
+   rest of Windows rather than a spreadsheet. */
+table.list.rows { border-spacing: 0 3px; margin-top: -3px; }
+table.list.rows th { border-bottom: 0; padding: 0 12px 2px; }
+table.list.rows tbody tr:not(.spacer) td {
+    background: var(--surface); padding: 12px;
+    border-top: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft);
+    transition: background var(--t-fast) var(--ease);
+}
+table.list.rows tbody tr:not(.spacer) td:first-child { border-left: 1px solid var(--line-soft); border-radius: var(--r) 0 0 var(--r); padding-left: 16px; }
+table.list.rows tbody tr:not(.spacer) td:last-child { border-right: 1px solid var(--line-soft); border-radius: 0 var(--r) var(--r) 0; padding-right: 16px; }
+table.list.rows tbody tr:hover { background: none; }
+table.list.rows tbody tr:not(.spacer):hover td { background: var(--surface-2); }
+table.list.rows tbody tr:last-child td { border-bottom: 1px solid var(--line-soft); }
+
+/* The bar above a page's rows: a filter, a choice or two, and the count. */
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.toolbar .tb-filter { position: relative; flex: 1 1 260px; max-width: 420px; }
+.toolbar .tb-filter input { width: 100%; padding-left: 32px; }
+.toolbar .tb-filter .ic { position: absolute; left: 10px; top: 50%; width: 14px; height: 14px; transform: translateY(-50%); color: var(--text-3); pointer-events: none; }
+.toolbar .tb-count { margin-left: auto; font-size: 12px; color: var(--text-2); white-space: nowrap; }
+.tb-select {
+    min-width: 0; max-width: 240px; padding: 5px 9px; border-radius: var(--r);
+    background: var(--surface); border: 1px solid var(--line); color: var(--text); font: inherit;
+}
+.tb-select:hover { border-color: var(--line-strong); }
+
+/* A sub-page's title is a breadcrumb: the parent is a link back. */
+.main-head h1.page-crumbs { display: flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0; }
+.crumb-up {
+    padding: 0; border: 0; background: none; font: inherit; color: var(--text-2); cursor: pointer;
+    transition: color var(--t-fast) var(--ease); white-space: nowrap;
+}
+.crumb-up:hover { color: var(--text); }
+.crumb-sep { width: 16px; height: 16px; color: var(--text-3); flex: none; }
+.crumb-here { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* A contrast theme of Windows leaves only its own few colours, one for every background, and no
+   shadows. Whatever was told apart by those needs a line, or a fill in one of the theme's. */
+@media (forced-colors: active) {
+    .ni.active { outline: 2px solid Highlight; outline-offset: -2px; }
+    .ni.active::before { background: Highlight; }
+    .fx-row.sel, .fx-node.current, .choice.current { outline: 1px solid Highlight; outline-offset: -1px; }
+    .fx-list:focus-visible .fx-row.focus { outline: 2px dashed Highlight; outline-offset: -2px; }
+    .fx-node.current:focus-visible { outline-width: 3px; }
+    .fx-list:focus-visible:not(:has(.fx-row.focus)) { outline: 2px solid Highlight; outline-offset: -2px; }
+    .menu-item:hover, .menu-item:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }
+    .field input:focus { outline: 2px solid Highlight; }
+    .bar { border: 1px solid CanvasText; }
+    .job-row .bar { border: 0; }
+    .job-row .bar::before, .ns-bar::before { background: CanvasText; }
+    .bar > span, .job-row .bar > span, .ns-bar > span,
+    .job-row.failed .bar > span, .job-row.done .bar > span { background: Highlight; }
+    .job-row.cancelled .bar > span { background: GrayText; }
+}

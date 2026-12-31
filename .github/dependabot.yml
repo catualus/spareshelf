@@ -1,0 +1,24 @@
+# Newer versions come as pull requests, once they have been out for a week. Corrections of
+# security holes don't wait. restic is not among them: INSTALL.md says how to go to another one.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups:
+      go: { update-types: [minor, patch] }
+
+  - package-ecosystem: npm
+    directory: /gui/frontend
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups:
+      pages: { update-types: [minor, patch] }
+
+  - package-ecosystem: github-actions
+    directories: [/, /.github/actions/prepare]
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups:
+      actions: { patterns: ["*"] }
