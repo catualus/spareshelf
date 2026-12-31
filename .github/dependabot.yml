@@ -15,6 +15,11 @@ updates:
     cooldown: { default-days: 7 }
     groups:
       pages: { update-types: [minor, patch] }
+    # TypeScript 7 doesn't take "@type {Outcome}" for a type where Outcome is one of the values that
+    # Wails writes as an object. The check fails over that, and lets a wrong value for one pass. Take
+    # this out once `npm run check` is content with 7; svelte-check says what it needs for that.
+    ignore:
+      - { dependency-name: typescript, versions: [">=7"] }
 
   - package-ecosystem: github-actions
     directories: [/, /.github/actions/prepare]
